@@ -35,13 +35,12 @@
   var heroOut = false, atContact = false;
   function wa() { $('.float-wa').classList.toggle('is-shown', heroOut && !atContact); }
   new IntersectionObserver(function (e) { heroOut = !e[0].isIntersecting; wa(); }).observe($('.hero-copy'));
-  new IntersectionObserver(function (e) { atContact = e[0].isIntersecting || e[0].boundingClientRect.top < 0; wa(); }).observe($('.contact'));
+  new IntersectionObserver(function (e) { atContact = e[0].isIntersecting || e[0].boundingClientRect.top < 0; wa(); }).observe($('#process'));   // from the steps on, the main button is close enough
   new IntersectionObserver(function (e) { $('.nav').classList.toggle('is-scrolled', !e[0].isIntersecting); }, { rootMargin: '-90px 0px 0px 0px' }).observe($('.hero-title'));
 
   /* ---------- Demo: scene, tab and headline word move together ---------- */
   var stage = $('.stage'), scenes = all('.scene'), tabs = all('[data-go]'), words = all('.rot-w');
   var DUR = 5500, cur = 0, timer, seen = true;
-  all('.chart i').forEach(function (b, k) { b.style.setProperty('--i', k); });
   function countUp(el) {
     var to = +el.dataset.count;
     if (reduce) { el.textContent = to.toLocaleString('en-US'); return; }
