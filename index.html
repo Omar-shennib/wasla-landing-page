@@ -21,6 +21,8 @@
   </script>
   <script>
     try { if (localStorage.getItem('wasla-lang') === 'en') { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; document.title = 'Wasla Tech Solutions'; } } catch (e) {}
+    // opening: the logo draws itself, once per visit
+    try { if (!sessionStorage.getItem('wasla-open') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.classList.add('opening'); sessionStorage.setItem('wasla-open', '1'); } } catch (e) {}
   </script>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Wasla">
@@ -37,21 +39,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=16">
-  <script src="main.js?v=16" defer></script>
+  <link rel="stylesheet" href="styles.css?v=17">
+  <script src="main.js?v=17" defer></script>
 </head>
 <body>
+<div class="intro" aria-hidden="true"><svg viewBox="340 660 1290 525"><path pathLength="1" d="M560 820H467.0A90.0 90.0 0 0 0 377 910.0V919.0A90.0 90.0 0 0 0 467.0 1009H541"/><path pathLength="1" d="M573.5 783V935A74 74 0 0 0 647.5 1009H722A74.5 74.5 0 0 0 796.5 934.5V677"/><path pathLength="1" d="M796.5 934.5A74.5 74.5 0 0 0 871 1009H1196A94.5 94.5 0 0 0 1196 820H1089A85 85 0 0 0 1004 905V967"/><path pathLength="1" d="M1527 1009H1459.0A90.0 90.0 0 0 1 1369 919.0V910.0A90.0 90.0 0 0 1 1459.0 820H1480A97 97 0 0 1 1577 917V990"/><path class="t" pathLength="1" d="M1572 1030C1572 1098 1540 1136 1486 1136H1335"/><g><rect x="548" y="692" width="47" height="52" rx="4"/><rect x="907" y="884" width="46" height="53" rx="2"/><circle cx="486" cy="714" r="30.5"/><circle cx="1330" cy="1137" r="32"/></g></svg></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></symbol>
     <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
     <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/></symbol>
-    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
-    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8V20h3.2l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.8-.8-.8-2.8z"/></symbol>
     <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></symbol>
   </defs>
 </svg>
@@ -63,9 +63,8 @@
     <a class="brand" href="#top" aria-label="Wasla"><img src="assets/logo.svg" alt="وصلة WASLA" width="1290" height="525"></a>
     <nav class="nav-links" aria-label="Main">
       <a href="#work"><span lang="ar">أعمالنا</span><span lang="en">Work</span></a>
-      <a href="#services"><span lang="ar">الخدمات</span><span lang="en">Services</span></a>
       <a href="#process"><span lang="ar">كيف نعمل</span><span lang="en">Process</span></a>
-      <a href="#contact"><span lang="ar">تواصل معنا</span><span lang="en">Contact</span></a>
+      <a href="#contact"><span lang="ar">ماذا نبني لك</span><span lang="en">What we build</span></a>
     </nav>
     <button class="lang" type="button" id="langToggle"><span lang="ar">English</span><span lang="en">العربية</span></button>
   </div>
@@ -78,151 +77,107 @@
       <div class="hero-copy">
         <h1 class="hero-title">
           <span class="line"><span lang="ar">نحوّل فكرتك إلى</span><span lang="en">We turn your idea into</span></span>
-          <span class="line rot" aria-live="off">
+          <span class="line rot">
             <span class="rot-w is-on"><span lang="ar">تطبيق جوال</span><span lang="en">a mobile app</span></span>
             <span class="rot-w"><span lang="ar">نظام إداري</span><span lang="en">a system</span></span>
-            <span class="rot-w"><span lang="ar">نظام ERP</span><span lang="en">an ERP</span></span>
             <span class="rot-w"><span lang="ar">منيو رقمي</span><span lang="en">a QR menu</span></span>
+            <span class="rot-w"><span lang="ar">نظام ERP</span><span lang="en">an ERP</span></span>
           </span>
         </h1>
-        <p class="hero-sub"><span lang="ar">ونبقى معك بعد الإطلاق.</span><span lang="en">And we stay with you after launch.</span></p>
         <div class="hero-cta">
           <a class="btn btn-orange" data-wa="مرحبا وصلة، أريد أن أبدأ مشروعًا" href="https://wa.me/218930777510" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.59-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.7.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.13-.27-.2-.57-.35m-5.42 7.4h-.01a9.87 9.87 0 0 1-5.03-1.37l-.36-.22-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.89 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9a11.82 11.82 0 0 0-3.48-8.41z"/></svg><span lang="ar">ابدأ مشروعك</span><span lang="en">Start your project</span></a>
           <a class="btn btn-line" href="#work"><span lang="ar">شاهد أعمالنا</span><span lang="en">See our work</span></a>
         </div>
       </div>
 
-      <!-- Product demo: cycles with the headline -->
+      <!-- Four live scenes in a row; the centre one plays, then the row moves on. Swipe works too. -->
       <div class="stage">
-        <div class="stage-screen">
-
-          <!-- App: open the shop, pick, order -->
-          <div class="scene s-app is-on">
-            <div class="ph">
-              <div class="ph-in">
-                <div class="sh">
-                  <div class="sh-top"><b><span lang="ar">متجرك</span><span lang="en">Your shop</span></b><span class="sh-cart"><svg class="ic"><use href="#i-cart"/></svg></span></div>
-                  <ul><li><img src="assets/shop/bag.webp" alt=""><span><span lang="ar">120 د.ل</span><span lang="en">120 LYD</span></span></li><li><img src="assets/shop/bottle.webp" alt=""><span><span lang="ar">85 د.ل</span><span lang="en">85 LYD</span></span></li><li><img src="assets/shop/jar.webp" alt=""><span><span lang="ar">60 د.ل</span><span lang="en">60 LYD</span></span></li><li><img src="assets/shop/box.webp" alt=""><span><span lang="ar">95 د.ل</span><span lang="en">95 LYD</span></span></li></ul>
-                  <i class="tap tap-a"></i>
-                </div>
-                <div class="pd">
-                  <img src="assets/shop/bag.webp" alt="">
-                  <div class="pd-in"><div class="pd-row"><b><span lang="ar">منتجك</span><span lang="en">Your product</span></b><span><span lang="ar">120 د.ل</span><span lang="en">120 LYD</span></span></div>
-                  <div class="pd-dots"><i></i><i></i><i></i></div>
-                  <div class="pd-btn"><span lang="ar">اطلب الآن</span><span lang="en">Order now</span></div></div>
-                  <i class="tap tap-b"></i>
-                </div>
-                <div class="ok"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="37" pathLength="1"/><path d="M24 41l11 11 22-23" pathLength="1"/></svg><b><span lang="ar">تم الطلب</span><span lang="en">Order placed</span></b><div class="ok-way"><span><span lang="ar">في الطريق إليك</span><span lang="en">On its way to you</span></span><div><i></i></div></div></div>
-              </div>
-            </div>
+        <div class="reel">
+          <!-- App: scroll the shop, pick, order, the owner hears about it -->
+          <div class="poster s-app is-on"><i class="ring"></i><i class="ring"></i>
+            <div class="ph"><div class="ph-in">
+              <div class="sh"><div class="sh-top"><b><span lang="ar">متجرك</span><span lang="en">Your shop</span></b><span class="sh-cart"><svg class="ic"><use href="#i-cart"/></svg></span></div>
+                <div class="sh-win"><div class="sh-feed"><div class="sh-ban"><b><span lang="ar">خصم 20%</span><span lang="en">20% off</span></b><img src="assets/shop/box.webp" alt=""></div>
+                <ul><li><img src="assets/shop/bag.webp" alt=""><span><span lang="ar">120 د.ل</span><span lang="en">120 LYD</span></span></li><li><img src="assets/shop/bottle.webp" alt=""><span><span lang="ar">85 د.ل</span><span lang="en">85 LYD</span></span></li><li><img src="assets/shop/jar.webp" alt=""><span><span lang="ar">60 د.ل</span><span lang="en">60 LYD</span></span></li><li><img src="assets/shop/box.webp" alt=""><span><span lang="ar">95 د.ل</span><span lang="en">95 LYD</span></span></li><li><img src="assets/shop/bottle.webp" alt=""><span><span lang="ar">85 د.ل</span><span lang="en">85 LYD</span></span></li><li><img src="assets/shop/bag.webp" alt=""><span><span lang="ar">120 د.ل</span><span lang="en">120 LYD</span></span></li></ul></div></div><i class="tap tap-a"></i></div>
+              <div class="pd"><img src="assets/shop/bag.webp" alt=""><div class="pd-in"><div class="pd-row"><b><span lang="ar">منتجك</span><span lang="en">Your product</span></b><span><span lang="ar">120 د.ل</span><span lang="en">120 LYD</span></span></div><div class="pd-dots"><i></i><i></i><i></i></div><div class="pd-btn"><span lang="ar">اطلب الآن</span><span lang="en">Order now</span></div></div><i class="tap tap-b"></i></div>
+              <div class="ok"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="37" pathLength="1"/><path d="M24 41l11 11 22-23" pathLength="1"/></svg><b><span lang="ar">تم الطلب</span><span lang="en">Order placed</span></b><div class="ok-way"><span><span lang="ar">في الطريق إليك</span><span lang="en">On its way to you</span></span><div><i></i></div></div></div>
+            </div></div>
+            <p class="pop pop-a"><i><svg class="ic"><use href="#i-cart"/></svg></i><b><span lang="ar">طلب جديد</span><span lang="en">New order</span></b><span>+120</span></p>
+            <p class="pop pop-b"><i><svg class="ic"><use href="#i-check"/></svg></i><b><span lang="ar">وصل الدفع</span><span lang="en">Payment received</span></b></p>
           </div>
-
-          <!-- System: the day's sales -->
-          <div class="scene s-sys">
-            <div class="pane pane-light">
-              <div class="sy-top"><span><span lang="ar">مبيعات اليوم</span><span lang="en">Sales today</span></span><em>+18%</em></div>
-              <p class="sy-num"><span data-count="27480">27,480</span> <small><span lang="ar">د.ل</span><span lang="en">LYD</span></small></p>
-              <svg class="sy-chart" viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true">
-                <defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff641b" stop-opacity=".32"/><stop offset="1" stop-color="#ff641b" stop-opacity="0"/></linearGradient></defs>
-                <path class="sy-fill" fill="url(#gr)" d="M0 128C36 122 52 104 84 106S132 84 164 88 214 58 244 64 296 40 324 42 372 16 400 12V150H0Z"/>
-                <path class="sy-line" pathLength="1" d="M0 128C36 122 52 104 84 106S132 84 164 88 214 58 244 64 296 40 324 42 372 16 400 12"/>
-              </svg>
-              <ul class="sy-rows">
-                <li><i class="ic-b"><svg class="ic"><use href="#i-cart"/></svg></i><b><span lang="ar">طلب من التطبيق</span><span lang="en">App order</span></b><span>+120</span></li>
-                <li><i class="ic-b"><svg class="ic"><use href="#i-list"/></svg></i><b><span lang="ar">بيع في المحل</span><span lang="en">In-store sale</span></b><span>+340</span></li>
-                <li><i class="ic-b"><svg class="ic"><use href="#i-cart"/></svg></i><b><span lang="ar">طلب من الموقع</span><span lang="en">Website order</span></b><span>+85</span></li>
-              </ul>
-            </div>
+          <!-- System: the day's sales, live -->
+          <div class="poster s-sys">
+            <div class="sy-top"><span><span lang="ar">مبيعات اليوم</span><span lang="en">Sales today</span></span><em><span lang="ar">مباشر</span><span lang="en">Live</span></em></div>
+            <p class="sy-num"><span data-count="27480">27,480</span> <small><span lang="ar">د.ل</span><span lang="en">LYD</span></small></p>
+            <div class="sy-chart"><svg viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path class="sy-fill" d="M0 172C36 164 52 140 84 142S132 112 164 116 214 78 244 84 296 54 324 56 372 24 400 18V200H0Z"/><path class="sy-line" d="M0 172C36 164 52 140 84 142S132 112 164 116 214 78 244 84 296 54 324 56 372 24 400 18"/></svg></div>
+            <ul class="sy-rows"><li><i><svg class="ic"><use href="#i-cart"/></svg></i><b><span lang="ar">طلب من التطبيق</span><span lang="en">App order</span></b><span>+120</span></li><li><i><svg class="ic"><use href="#i-list"/></svg></i><b><span lang="ar">بيع في المحل</span><span lang="en">In-store sale</span></b><span>+340</span></li><li><i><svg class="ic"><use href="#i-cart"/></svg></i><b><span lang="ar">طلب من الموقع</span><span lang="en">Website order</span></b><span>+85</span></li></ul>
           </div>
-
+          <!-- QR: one scan, the menu opens, two dishes are picked -->
+          <div class="poster s-qr">
+            <div class="ph"><div class="ph-in">
+              <div class="qr-cam"><div class="qr-box"><img src="assets/qr.svg" alt="" width="190" height="190"><i class="laser"></i></div></div>
+              <div class="mn"><div class="mn-cover"><img data-src="https://live.staticflickr.com/1481/25039204229_f5d0b6c857_n.jpg" alt=""><b><span lang="ar">مطعم الواحة</span><span lang="en">Al Waha</span></b></div><div class="mn-tabs"><i><span lang="ar">الكل</span><span lang="en">All</span></i><i><span lang="ar">رئيسي</span><span lang="en">Mains</span></i><i><span lang="ar">حلويات</span><span lang="en">Desserts</span></i></div>
+              <ul><li class=""><img data-src="https://live.staticflickr.com/1481/25039204229_f5d0b6c857_n.jpg" alt=""><b><span lang="ar">برجر</span><span lang="en">Burger</span></b><span>25</span><i></i></li><li class="pick-a"><img data-src="https://live.staticflickr.com/8769/18092872879_7b093039ed_n.jpg" alt=""><b><span lang="ar">بيتزا</span><span lang="en">Pizza</span></b><span>32</span><i></i></li><li class=""><img data-src="https://live.staticflickr.com/7875/47098028862_df958e554f_n.jpg" alt=""><b><span lang="ar">سوشي</span><span lang="en">Sushi</span></b><span>45</span><i></i></li><li class="pick-b"><img data-src="https://live.staticflickr.com/4166/34355029341_cbfd701793_n.jpg" alt=""><b><span lang="ar">تشيز كيك</span><span lang="en">Cheesecake</span></b><span>15</span><i></i></li></ul></div>
+            </div></div>
+            <p class="pop pop-c"><i><svg class="ic"><use href="#i-check"/></svg></i><b><span lang="ar">طلب طاولة 4</span><span lang="en">Table 4 order</span></b><span>47</span></p>
+          </div>
           <!-- ERP: orders move by themselves -->
-          <div class="scene s-erp">
-            <div class="pane pane-dark">
-              <div class="er-mods"><span class="on"><svg class="ic"><use href="#i-cart"/></svg><span lang="ar">المبيعات</span><span lang="en">Sales</span></span><span><svg class="ic"><use href="#i-box"/></svg><span lang="ar">المخزون</span><span lang="en">Stock</span></span><span><svg class="ic"><use href="#i-chart"/></svg><span lang="ar">المحاسبة</span><span lang="en">Accounts</span></span></div>
-              <div class="er-kpi"><div><small><span lang="ar">الطلبات</span><span lang="en">Orders</span></small><b>1,284</b></div><div><small><span lang="ar">الفروع المتصلة</span><span lang="en">Branches online</span></small><b class="er-live">3</b></div></div>
-              <ul class="er-rows">
-                <li class="er-new"><b><span lang="ar">محمد الزوي</span><span lang="en">Mohamed</span></b><span>6,950</span><em class="c-new"><span lang="ar">جديد</span><span lang="en">New</span></em></li>
-                <li><b><span lang="ar">هند المصراتي</span><span lang="en">Hind</span></b><span>450</span><em class="er-flip"><i class="c-prep"><span lang="ar">قيد التجهيز</span><span lang="en">Packing</span></i><i class="c-done"><span lang="ar">مكتمل</span><span lang="en">Done</span></i></em></li>
-                <li><b><span lang="ar">عبدالله القماطي</span><span lang="en">Abdullah</span></b><span>8,450</span><em class="c-done"><span lang="ar">مكتمل</span><span lang="en">Done</span></em></li>
-                <li><b><span lang="ar">خالد التاجوري</span><span lang="en">Khaled</span></b><span>4,750</span><em class="c-done"><span lang="ar">مكتمل</span><span lang="en">Done</span></em></li>
-                <li><b><span lang="ar">فاطمة الورفلي</span><span lang="en">Fatima</span></b><span>780</span><em class="c-done"><span lang="ar">مكتمل</span><span lang="en">Done</span></em></li>
-              </ul>
-            </div>
-          </div>
-
-          <!-- QR: a scanner line reads the code, the menu opens, two dishes are picked -->
-          <div class="scene s-qr">
-            <div class="ph">
-              <div class="ph-in">
-                <div class="qr-cam"><div class="qr-box"><img src="assets/qr.svg" alt="" width="190" height="190"><i class="laser"></i></div></div>
-                <div class="mn">
-                  <div class="mn-cover"><img data-src="https://live.staticflickr.com/1481/25039204229_f5d0b6c857_n.jpg" alt=""><b><span lang="ar">مطعم الواحة</span><span lang="en">Al Waha</span></b></div>
-                  <div class="mn-tabs"><i><span lang="ar">الكل</span><span lang="en">All</span></i><i><span lang="ar">رئيسي</span><span lang="en">Mains</span></i><i><span lang="ar">حلويات</span><span lang="en">Desserts</span></i></div>
-                  <ul><li class=""><img data-src="https://live.staticflickr.com/1481/25039204229_f5d0b6c857_n.jpg" alt=""><b><span lang="ar">برجر</span><span lang="en">Burger</span></b><span>25</span><i></i></li><li class="pick-a"><img data-src="https://live.staticflickr.com/8769/18092872879_7b093039ed_n.jpg" alt=""><b><span lang="ar">بيتزا</span><span lang="en">Pizza</span></b><span>32</span><i></i></li><li class=""><img data-src="https://live.staticflickr.com/7875/47098028862_df958e554f_n.jpg" alt=""><b><span lang="ar">سوشي</span><span lang="en">Sushi</span></b><span>45</span><i></i></li><li class="pick-b"><img data-src="https://live.staticflickr.com/4166/34355029341_cbfd701793_n.jpg" alt=""><b><span lang="ar">تشيز كيك</span><span lang="en">Cheesecake</span></b><span>15</span><i></i></li></ul>
-                  <div class="mn-bar"><span><span lang="ar">طلب طاولة 4</span><span lang="en">Table 4 order</span></span><b><i><span lang="ar">32 د.ل</span><span lang="en">32 LYD</span></i><i><span lang="ar">47 د.ل</span><span lang="en">47 LYD</span></i></b></div>
-                </div>
-              </div>
-            </div>
+          <div class="poster s-erp">
+            <div class="er-mods"><span class="on"><span lang="ar">المبيعات</span><span lang="en">Sales</span></span><span><span lang="ar">المخزون</span><span lang="en">Stock</span></span><span><span lang="ar">المحاسبة</span><span lang="en">Accounts</span></span></div>
+            <div class="er-kpi"><div><small><span lang="ar">الطلبات</span><span lang="en">Orders</span></small><b>1,284</b></div><div><small><span lang="ar">الفروع المتصلة</span><span lang="en">Branches online</span></small><b class="er-live">3</b></div></div>
+            <ul class="er-rows">
+              <li class="er-new"><b><span lang="ar">محمد الزوي</span><span lang="en">Mohamed</span></b><span>6,950</span><em class="c-new"><span lang="ar">جديد</span><span lang="en">New</span></em></li>
+              <li><b><span lang="ar">هند المصراتي</span><span lang="en">Hind</span></b><span>450</span><em class="er-flip"><i class="c-prep"><span lang="ar">قيد التجهيز</span><span lang="en">Packing</span></i><i class="c-done"><span lang="ar">مكتمل</span><span lang="en">Done</span></i></em></li>
+              <li><b><span lang="ar">عبدالله القماطي</span><span lang="en">Abdullah</span></b><span>8,450</span><em class="er-flip er-flip2"><i class="c-prep"><span lang="ar">قيد التجهيز</span><span lang="en">Packing</span></i><i class="c-done"><span lang="ar">مكتمل</span><span lang="en">Done</span></i></em></li>
+              <li><b><span lang="ar">خالد التاجوري</span><span lang="en">Khaled</span></b><span>4,750</span><em class="c-done"><span lang="ar">مكتمل</span><span lang="en">Done</span></em></li>
+              <li><b><span lang="ar">فاطمة الورفلي</span><span lang="en">Fatima</span></b><span>780</span><em class="c-done"><span lang="ar">مكتمل</span><span lang="en">Done</span></em></li>
+            </ul>
           </div>
         </div>
         <div class="stage-tabs">
-          <button type="button" class="is-on" data-go="0" data-s="8"><span lang="ar">تطبيقات</span><span lang="en">Apps</span><i></i></button>
-          <button type="button" data-go="1" data-s="5.5"><span lang="ar">أنظمة</span><span lang="en">Systems</span><i></i></button>
-          <button type="button" data-go="2" data-s="5.5">ERP<i></i></button>
-          <button type="button" data-go="3" data-s="8"><span lang="ar">منيو QR</span><span lang="en">QR menus</span><i></i></button>
+          <button type="button" class="is-on" data-go="0" data-s="7.4"><span lang="ar">تطبيق</span><span lang="en">App</span><i></i></button>
+          <button type="button" data-go="1" data-s="5"><span lang="ar">نظام</span><span lang="en">System</span><i></i></button>
+          <button type="button" data-go="2" data-s="6"><span lang="ar">منيو QR</span><span lang="en">QR menu</span><i></i></button>
+          <button type="button" data-go="3" data-s="5">ERP<i></i></button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- WORK: a stack of real screens. Drag the top one away, or use the buttons. -->
-  <section class="section work" id="work">
+  <!-- THE WALL: opens to full width with the scroll (css only), columns move by themselves -->
+  <section class="show">
+    <h2><span lang="ar">شغلك كله، في يدك.</span><span lang="en">Your whole business, in your hand.</span></h2>
+    <div class="show-win" aria-hidden="true"><div class="wall"><div class="col"><div><img src="assets/ui/app-shop.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/big-sales.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/erp-orders.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/app-track.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/app-shop.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/big-sales.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/erp-orders.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/app-track.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"></div></div><div class="col"><div><img src="assets/ui/pos-dashboard.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/app-product.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/erp-home.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/sys-booking.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/pos-dashboard.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/app-product.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/erp-home.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/sys-booking.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"></div></div><div class="col"><div><img src="assets/ui/erp-stock.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/pos-cashier.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/app-track.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/erp-invoices.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/erp-stock.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/pos-cashier.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/app-track.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/erp-invoices.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"></div></div><div class="col"><div><img src="assets/ui/sys-booking.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/app-shop.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/pos-dashboard.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/big-sales.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/sys-booking.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/app-shop.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/pos-dashboard.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/big-sales.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"></div></div><div class="col"><div><img src="assets/ui/erp-home.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/app-product.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/erp-orders.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/pos-cashier.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/erp-home.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/app-product.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/erp-orders.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"><img src="assets/ui/pos-cashier.webp" width="720" height="820" alt="" loading="lazy" decoding="async" draggable="false"></div></div></div></div>
+  </section>
+
+  <!-- WORK: the stack turns by itself; it can also be thrown by hand -->
+  <section class="work" id="work">
     <div class="wrap work-grid">
-      <div class="work-copy" data-reveal>
+      <div class="work-copy">
         <h2><span lang="ar">أعمالنا</span><span lang="en">Our work</span></h2>
         <div class="proj" role="group">
-          <button type="button" data-proj="erp" class="is-on"><h3><span lang="ar">نظام ERP</span><span lang="en">ERP system</span></h3><span><span lang="ar">لشركات التجزئة بكل فروعها</span><span lang="en">For retail companies, every branch</span></span></button>
-          <button type="button" data-proj="pos"><h3><span lang="ar">نقاط بيع ومتجر</span><span lang="en">POS and online store</span></h3><span><span lang="ar">يعمل الآن في محل إلكترونيات</span><span lang="en">Live now in an electronics shop</span></span></button>
+          <button type="button" data-proj="erp" class="is-on"><h3><span lang="ar">نظام ERP</span><span lang="en">ERP system</span></h3><span><span lang="ar">لشركات التجزئة</span><span lang="en">For retail companies</span></span></button>
+          <button type="button" data-proj="pos"><h3><span lang="ar">نقاط بيع ومتجر</span><span lang="en">POS and store</span></h3><span><span lang="ar">يعمل الآن</span><span lang="en">Live now</span></span></button>
         </div>
       </div>
-      <div class="deck-box" data-reveal>
+      <div class="deck-box">
         <ul class="deck">
-          <li data-of="erp"><picture><source media="(max-width: 760px)" srcset="assets/work/erp-home-m.webp"><img src="assets/work/erp-home.webp" width="1400" height="812" alt="ERP home screen with modules" loading="lazy" decoding="async" draggable="false"></picture></li>
-          <li data-of="erp"><picture><source media="(max-width: 760px)" srcset="assets/work/erp-invoices-m.webp"><img src="assets/work/erp-invoices.webp" width="1400" height="812" alt="ERP invoices with totals" loading="lazy" decoding="async" draggable="false"></picture></li>
-          <li data-of="erp"><picture><source media="(max-width: 760px)" srcset="assets/work/erp-orders-m.webp"><img src="assets/work/erp-orders.webp" width="1400" height="812" alt="ERP orders list" loading="lazy" decoding="async" draggable="false"></picture></li>
-          <li data-of="erp"><picture><source media="(max-width: 760px)" srcset="assets/work/erp-products-m.webp"><img src="assets/work/erp-products.webp" width="1400" height="812" alt="ERP product catalogue" loading="lazy" decoding="async" draggable="false"></picture></li>
-          <li data-of="pos"><picture><source media="(max-width: 760px)" srcset="assets/work/pos-dashboard-m.webp"><img src="assets/work/pos-dashboard.webp" width="1400" height="812" alt="Sales dashboard in the store admin panel" loading="lazy" decoding="async" draggable="false"></picture></li>
-          <li data-of="pos"><picture><source media="(max-width: 760px)" srcset="assets/work/pos-products-m.webp"><img src="assets/work/pos-products.webp" width="1400" height="812" alt="Products list in the store admin panel" loading="lazy" decoding="async" draggable="false"></picture></li>
+          <li data-of="erp"><img src="assets/ui/erp-home.webp" width="720" height="820" alt="Home" loading="lazy" decoding="async" draggable="false"></li>
+          <li data-of="pos"><img src="assets/ui/pos-dashboard.webp" width="720" height="820" alt="Sales dashboard" loading="lazy" decoding="async" draggable="false"></li>
+          <li data-of="erp"><img src="assets/ui/erp-invoices.webp" width="720" height="820" alt="Invoices" loading="lazy" decoding="async" draggable="false"></li>
+          <li data-of="pos"><img src="assets/ui/pos-cashier.webp" width="720" height="820" alt="Checkout" loading="lazy" decoding="async" draggable="false"></li>
+          <li data-of="erp"><img src="assets/ui/erp-orders.webp" width="720" height="820" alt="Orders" loading="lazy" decoding="async" draggable="false"></li>
+          <li data-of="erp"><img src="assets/ui/erp-stock.webp" width="720" height="820" alt="Stock" loading="lazy" decoding="async" draggable="false"></li>
         </ul>
-        <div class="deck-foot"><button type="button" class="deck-next" aria-label="Next"><svg class="ic"><use href="#i-arrow"/></svg></button><p class="deck-name"><span><span lang="ar">الرئيسية</span><span lang="en">Home</span></span><span><span lang="ar">الفواتير</span><span lang="en">Invoices</span></span><span><span lang="ar">الطلبات</span><span lang="en">Orders</span></span><span><span lang="ar">المنتجات</span><span lang="en">Products</span></span><span><span lang="ar">لوحة المبيعات</span><span lang="en">Sales dashboard</span></span><span><span lang="ar">المخزون</span><span lang="en">Stock</span></span></p><span class="deck-hint"><span lang="ar">اسحبها بيدك</span><span lang="en">Drag them</span></span></div>
+        <p class="deck-name"><span><span lang="ar">الرئيسية</span><span lang="en">Home</span></span><span><span lang="ar">لوحة المبيعات</span><span lang="en">Sales dashboard</span></span><span><span lang="ar">الفواتير</span><span lang="en">Invoices</span></span><span><span lang="ar">الكاشير</span><span lang="en">Checkout</span></span><span><span lang="ar">الطلبات</span><span lang="en">Orders</span></span><span><span lang="ar">المخزون</span><span lang="en">Stock</span></span></p>
       </div>
     </div>
   </section>
 
-  <!-- SERVICES: say what you have, switch on what you need, send it -->
-  <section class="section" id="services">
-    <div class="wrap build">
-      <div class="build-top">
-        <h2><span lang="ar">ماذا نبني لك؟</span><span lang="en">What can we build you?</span></h2>
-        <p><span lang="ar">عندي</span><span lang="en">I have</span></p>
-        <div class="chips"><button type="button" data-pick="qr app" data-ar="مطعم" data-en="a restaurant"><span lang="ar">مطعم</span><span lang="en">Restaurant</span></button><button type="button" data-pick="app sys" data-ar="متجر" data-en="a shop"><span lang="ar">متجر</span><span lang="en">Shop</span></button><button type="button" data-pick="sys" data-ar="صيدلية" data-en="a pharmacy"><span lang="ar">صيدلية</span><span lang="en">Pharmacy</span></button><button type="button" data-pick="sys" data-ar="عيادة" data-en="a clinic"><span lang="ar">عيادة</span><span lang="en">Clinic</span></button><button type="button" data-pick="erp" data-ar="شركة" data-en="a company"><span lang="ar">شركة</span><span lang="en">Company</span></button><button type="button" data-pick="sys app" data-ar="مدرسة" data-en="a school"><span lang="ar">مدرسة</span><span lang="en">School</span></button></div>
-      </div>
-      <div>
-      <ul class="svcs">
-        <li><h3><button type="button" data-svc="app" data-ar="تطبيق جوال" data-en="Mobile app" aria-pressed="false"><span class="sv-t"><span lang="ar">تطبيق جوال</span><span lang="en">Mobile app</span><small><span lang="ar">متجرك في جيب زبونك</span><span lang="en">Your shop in your customer’s pocket</span></small></span><i class="sw"></i></button></h3></li>
-        <li><h3><button type="button" data-svc="sys" data-ar="نظام وموقع" data-en="System and website" aria-pressed="false"><span class="sv-t"><span lang="ar">نظام وموقع</span><span lang="en">System and website</span><small><span lang="ar">مبيعاتك ومخزونك في شاشة واحدة</span><span lang="en">Sales and stock on one screen</span></small></span><i class="sw"></i></button></h3></li>
-        <li><h3><button type="button" data-svc="erp" data-ar="نظام ERP" data-en="ERP system" aria-pressed="false"><span class="sv-t"><span lang="ar">نظام ERP</span><span lang="en">ERP system</span><small><span lang="ar">كل أقسام شركتك في نظام واحد</span><span lang="en">Every department in one system</span></small></span><i class="sw"></i></button></h3></li>
-        <li><h3><button type="button" data-svc="qr" data-ar="منيو رقمي QR" data-en="QR menu" aria-pressed="false"><span class="sv-t"><span lang="ar">منيو رقمي QR</span><span lang="en">QR menu</span><small><span lang="ar">جاهز في أقل من ساعتين</span><span lang="en">Ready in under two hours</span></small></span><i class="sw"></i></button></h3></li>
-      </ul>
-      <a class="btn btn-orange btn-lg" id="sendPick" data-wa="مرحبا وصلة، أريد أن أبدأ مشروعًا" href="https://wa.me/218930777510" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.59-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.7.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.13-.27-.2-.57-.35m-5.42 7.4h-.01a9.87 9.87 0 0 1-5.03-1.37l-.36-.22-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.89 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9a11.82 11.82 0 0 0-3.48-8.41z"/></svg><span lang="ar">أرسل اختيارك</span><span lang="en">Send my choice</span></a>
-      </div>
-    </div>
-  </section>
-
-  <!-- PROCESS: the line fills as you reach each step (css + one observer) -->
+  <!-- PROCESS -->
   <section class="section" id="process">
     <div class="wrap proc">
-      <h2 data-reveal><span lang="ar">كيف نعمل</span><span lang="en">How we work</span></h2>
+      <h2><span lang="ar">كيف نعمل</span><span lang="en">How we work</span></h2>
       <ol class="steps">
         <li><h3><span lang="ar">نسمعك</span><span lang="en">We listen</span></h3></li>
         <li><h3><span lang="ar">نصمّم</span><span lang="en">We design</span></h3></li>
@@ -232,30 +187,35 @@
     </div>
   </section>
 
-  <section class="contact" id="contact">
-    <div class="wrap contact-grid">
-      <div data-reveal>
-        <h2><span lang="ar">لنبدأ مشروعك</span><span lang="en">Let’s start your project</span></h2>
-        <a class="btn btn-orange btn-lg" data-wa="مرحبا وصلة، أريد أن أبدأ مشروعًا" href="https://wa.me/218930777510" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.59-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.7.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.13-.27-.2-.57-.35m-5.42 7.4h-.01a9.87 9.87 0 0 1-5.03-1.37l-.36-.22-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.89 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9a11.82 11.82 0 0 0-3.48-8.41z"/></svg><span lang="ar">راسلنا على واتساب</span><span lang="en">Chat on WhatsApp</span></a>
+  <!-- ORDER: say what you have, switch on what you need, send it -->
+  <section class="order" id="contact">
+    <div class="wrap build">
+      <div>
+        <h2><span lang="ar">ماذا نبني لك؟</span><span lang="en">What can we build you?</span></h2>
+        <p><span lang="ar">عندي</span><span lang="en">I have</span></p>
+        <div class="chips"><button type="button" data-pick="qr app" data-ar="مطعم" data-en="a restaurant"><span lang="ar">مطعم</span><span lang="en">Restaurant</span></button><button type="button" data-pick="app sys" data-ar="متجر" data-en="a shop"><span lang="ar">متجر</span><span lang="en">Shop</span></button><button type="button" data-pick="sys" data-ar="صيدلية" data-en="a pharmacy"><span lang="ar">صيدلية</span><span lang="en">Pharmacy</span></button><button type="button" data-pick="sys" data-ar="عيادة" data-en="a clinic"><span lang="ar">عيادة</span><span lang="en">Clinic</span></button><button type="button" data-pick="erp" data-ar="شركة" data-en="a company"><span lang="ar">شركة</span><span lang="en">Company</span></button><button type="button" data-pick="sys app" data-ar="مدرسة" data-en="a school"><span lang="ar">مدرسة</span><span lang="en">School</span></button></div>
       </div>
-      <ul class="reach" data-reveal>
-        <li><a href="tel:+218930777510"><span><span lang="ar">اتصل بنا</span><span lang="en">Call us</span></span><b dir="ltr">093-0777510</b></a></li>
-        <li><a href="https://www.facebook.com/profile.php?id=61592527904600" target="_blank" rel="noopener"><span><span lang="ar">فيسبوك</span><span lang="en">Facebook</span></span><b><span lang="ar">تابع أعمالنا</span><span lang="en">Follow our work</span></b></a></li>
-        <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Bin+Ashour+Street+Tripoli+Libya" target="_blank" rel="noopener"><span><span lang="ar">زورنا</span><span lang="en">Visit us</span></span><b><span lang="ar">شارع بن عاشور، طرابلس</span><span lang="en">Bin Ashour Street, Tripoli</span></b></a></li>
+      <div>
+        <ul class="svcs">
+          <li><h3><button type="button" data-svc="app" data-ar="تطبيق جوال" data-en="Mobile app" aria-pressed="false"><span lang="ar">تطبيق جوال</span><span lang="en">Mobile app</span><i class="sw"></i></button></h3></li>
+          <li><h3><button type="button" data-svc="sys" data-ar="نظام وموقع" data-en="System and website" aria-pressed="false"><span lang="ar">نظام وموقع</span><span lang="en">System and website</span><i class="sw"></i></button></h3></li>
+          <li><h3><button type="button" data-svc="erp" data-ar="نظام ERP" data-en="ERP system" aria-pressed="false"><span lang="ar">نظام ERP</span><span lang="en">ERP system</span><i class="sw"></i></button></h3></li>
+          <li><h3><button type="button" data-svc="qr" data-ar="منيو رقمي QR" data-en="QR menu" aria-pressed="false"><span lang="ar">منيو رقمي QR</span><span lang="en">QR menu</span><i class="sw"></i></button></h3></li>
+        </ul>
+        <a class="btn btn-black" id="sendPick" data-wa="مرحبا وصلة، أريد أن أبدأ مشروعًا" href="https://wa.me/218930777510" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.59-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.7.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.13-.27-.2-.57-.35m-5.42 7.4h-.01a9.87 9.87 0 0 1-5.03-1.37l-.36-.22-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.89 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9a11.82 11.82 0 0 0-3.48-8.41z"/></svg><span lang="ar">أرسل على واتساب</span><span lang="en">Send on WhatsApp</span></a>
+      </div>
+      <ul class="reach">
+        <li><a href="tel:+218930777510" dir="ltr">093-0777510</a></li>
+        <li><a href="https://www.facebook.com/profile.php?id=61592527904600" target="_blank" rel="noopener"><span lang="ar">فيسبوك</span><span lang="en">Facebook</span></a></li>
+        <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Bin+Ashour+Street+Tripoli+Libya" target="_blank" rel="noopener"><span lang="ar">شارع بن عاشور، طرابلس</span><span lang="en">Bin Ashour Street, Tripoli</span></a></li>
       </ul>
     </div>
   </section>
 </main>
 
 <footer class="footer">
-  <div class="wrap">
-    <div class="foot-top">
-      <img src="assets/logo.svg" alt="وصلة WASLA" width="1290" height="525" loading="lazy">
-      <nav aria-label="Footer"><a href="#work"><span lang="ar">أعمالنا</span><span lang="en">Work</span></a><a href="#services"><span lang="ar">الخدمات</span><span lang="en">Services</span></a><a href="#process"><span lang="ar">كيف نعمل</span><span lang="en">Process</span></a><a href="https://www.facebook.com/profile.php?id=61592527904600" target="_blank" rel="noopener"><span lang="ar">فيسبوك</span><span lang="en">Facebook</span></a></nav>
-    </div>
-    <div class="foot-mark" aria-hidden="true">وصلة</div>
-    <div class="foot-bottom"><p><span lang="ar">© 2026 وصلة للحلول التقنية. جميع الحقوق محفوظة.</span><span lang="en">© 2026 Wasla Tech Solutions. All rights reserved.</span></p><p><span lang="ar">نربط أفكارك بالتقنية</span><span lang="en">Connecting your ideas with technology</span></p></div>
-  </div>
+  <div class="foot-mark" aria-hidden="true">وصلة</div>
+  <p><span lang="ar">© 2026 وصلة للحلول التقنية</span><span lang="en">© 2026 Wasla Tech Solutions</span></p>
 </footer>
 
 <a class="float-wa" href="https://wa.me/218930777510" data-wa="مرحبا وصلة، أريد أن أبدأ مشروعًا" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.59-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.7.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.13-.27-.2-.57-.35m-5.42 7.4h-.01a9.87 9.87 0 0 1-5.03-1.37l-.36-.22-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.89 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9a11.82 11.82 0 0 0-3.48-8.41z"/></svg></a>

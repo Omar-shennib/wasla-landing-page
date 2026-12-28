@@ -20,11 +20,7 @@
   // WhatsApp links carry a prefilled message.
   all('[data-wa]').forEach(function (a) { a.href = WA + '?text=' + encodeURIComponent(a.dataset.wa); });
 
-  // Reveal on scroll, and mark the current section in the nav.
-  var io = new IntersectionObserver(function (es) {
-    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } });
-  }, { threshold: 0.12 });
-  all('[data-reveal]').forEach(function (el) { io.observe(el); });
+  // Mark the current section in the nav.
   var links = all('.nav-links a');
   var spy = new IntersectionObserver(function (es) {
     es.forEach(function (e) { links.forEach(function (a) { if (a.getAttribute('href') === '#' + e.target.id) a.classList.toggle('is-active', e.isIntersecting); }); });
@@ -35,11 +31,11 @@
   var heroOut = false, atContact = false;
   function wa() { $('.float-wa').classList.toggle('is-shown', heroOut && !atContact); }
   new IntersectionObserver(function (e) { heroOut = !e[0].isIntersecting; wa(); }).observe($('.hero-copy'));
-  new IntersectionObserver(function (e) { atContact = e[0].isIntersecting || e[0].boundingClientRect.top < 0; wa(); }).observe($('#services'));   // from here on the page has its own WhatsApp buttons
+  new IntersectionObserver(function (e) { atContact = e[0].isIntersecting || e[0].boundingClientRect.top < 0; wa(); }).observe($('#contact'));
   new IntersectionObserver(function (e) { $('.nav').classList.toggle('is-scrolled', !e[0].isIntersecting); }, { rootMargin: '-90px 0px 0px 0px' }).observe($('.hero-title'));
 
   /* ---------- Demo: scene, tab and headline word move together ---------- */
-  var stage = $('.stage'), scenes = all('.scene'), tabs = all('[data-go]'), words = all('.rot-w');
+  var stage = $('.stage'), reel = $('.reel'), scenes = all('.poster'), tabs = all('[data-go]'), words = all('.rot-w');
   var cur = 0, timer, seen = true;
   function countUp(el) {
     var to = +el.dataset.count;
@@ -51,11 +47,21 @@
       if (p < 1) requestAnimationFrame(tick);
     })(t0);
   }
-  // The QR scene's photos load when it is up next, not on first load.
-  function loadPhotos(n) {
-    if (n < 2) return;
-    all('img[data-src]', stage).forEach(function (i) {
-      i.src = i.dataset.src; i.removeAttribute('data-src');
+  // The menu photos load when that scene is next in line, not on first load.
+  function loadPhotos() {
+    all('img[data-src]', stage).forEach(function (i) { i.src = i.dataset.src; i.removeAttribute('data-src'); });
+  }
+  // place every poster around the centre one: -1, 0, 1, 2
+  function place(n) {
+    var len = scenes.length;
+    scenes.forEach(function (s, i) {
+      var o = (i - n + len + 1) % len - 1, was = +s.dataset.o;
+      s.style.transition = Math.abs(o - was) > 1 ? 'none' : '';    // the one that wraps round must not cross the stage
+      s.dataset.o = o;
+      s.style.setProperty('--o', o);
+      s.style.setProperty('--a', Math.min(Math.abs(o), 1));
+      s.toggleAttribute('data-far', o > 1);
+      s.style.zIndex = o === 0 ? 3 : 1;
     });
   }
   function swap(list, n) {
@@ -66,8 +72,8 @@
   }
   function go(n) {
     if (n === cur) return;
-    loadPhotos(n);
-    swap(words, n); swap(scenes, n);
+    if (n > 0) loadPhotos();
+    swap(words, n); swap(scenes, n); place(n);
     tabs[cur].classList.remove('is-on'); tabs[n].classList.add('is-on');
     cur = n;
     all('[data-count]', scenes[n]).forEach(countUp);
@@ -82,12 +88,24 @@
     t.style.setProperty('--dur', t.dataset.s + 's');
     t.addEventListener('click', function () { go(+t.dataset.go); });
   });
-  schedule();
+  place(0);
+  if (root.classList.contains('opening')) setTimeout(function () { root.classList.remove('opening'); schedule(); }, 1500);
+  else schedule();
+  // swipe the row
+  var sx = null, sy;
+  reel.addEventListener('pointerdown', function (e) { sx = e.clientX; sy = e.clientY; });
+  addEventListener('pointerup', function (e) {
+    if (sx === null) return;
+    var dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+    if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy)) return;
+    var fwd = root.dir === 'rtl' ? dx > 0 : dx < 0;
+    go((cur + (fwd ? 1 : scenes.length - 1)) % scenes.length);
+  });
 
   /* ---------- Work: a stack you can throw around ---------- */
   (function () {
-    var box = $('.deck-box'), deck = $('.deck'), cards = all('li', deck), names = all('.deck-name > span'), proj = all('[data-proj]');
-    var order = cards.slice(), n = cards.length, busy = false, used = false, inView = false, auto;
+    var deck = $('.deck'), cards = all('li', deck), names = all('.deck-name > span'), proj = all('[data-proj]');
+    var order = cards.slice(), n = cards.length, busy = false, inView = false, flip = 1, auto;
     function lay() {
       order.forEach(function (c, i) {
         c.style.setProperty('--k', Math.min(i, 3));
@@ -102,7 +120,7 @@
     function away(dir, fast, done) {
       if (busy) return;
       busy = true;
-      var c = order.shift(), t = fast ? 170 : 300;
+      var c = order.shift(), t = fast ? 170 : 380;
       order.push(c);
       deck.classList.remove('is-drag');
       deck.style.setProperty('--p', 0);
@@ -117,7 +135,6 @@
         if (done) done();
       }, t);
     }
-    function touch() { used = true; box.classList.add('is-used'); clearTimeout(auto); }
     var side = function () { return root.dir === 'rtl' ? 1 : -1; };
 
     var x0, y0, t0, id = null, dx = 0;
@@ -141,8 +158,8 @@
       if (e.pointerId !== id) return;
       id = null;
       var speed = Math.abs(dx) / Math.max(e.timeStamp - t0, 1);
-      if (e.type === 'pointerup' && (Math.abs(dx) > 80 || (speed > .45 && Math.abs(dx) > 24))) { touch(); away(dx > 0 ? 1 : -1); return; }
-      if (e.type === 'pointerup' && Math.abs(dx) < 6) { touch(); away(side()); return; }   // a plain tap also flips it
+      if (e.type === 'pointerup' && (Math.abs(dx) > 80 || (speed > .45 && Math.abs(dx) > 24))) { away(dx > 0 ? 1 : -1); plan(); return; }
+      if (e.type === 'pointerup' && Math.abs(dx) < 6) { away(side()); plan(); return; }   // a plain tap also flips it
       deck.classList.remove('is-drag');
       deck.style.setProperty('--p', 0);
       order[0].style.transform = '';
@@ -150,18 +167,17 @@
     }
     deck.addEventListener('pointerup', drop);
     deck.addEventListener('pointercancel', drop);
-    $('.deck-next').addEventListener('click', function () { touch(); away(side()); });
     proj.forEach(function (b) {
       b.addEventListener('click', function () {
-        touch();
+        clearTimeout(auto);
         var first = cards.filter(function (c) { return c.dataset.of === b.dataset.proj; })[0];
-        (function riffle() { if (order[0] !== first) away(side(), true, riffle); })();
+        (function riffle() { if (order[0] !== first) away(side(), true, riffle); else plan(); })();
       });
     });
-    // until someone touches it, the stack turns over by itself while it is on screen
+    // the stack turns over by itself while it is on screen, one card left, the next right
     function plan() {
       clearTimeout(auto);
-      if (!used && !reduce && inView) auto = setTimeout(function () { away(side()); plan(); }, 3400);
+      if (!reduce && inView) auto = setTimeout(function () { if (id === null) away(flip = -flip); plan(); }, 2300);
     }
     new IntersectionObserver(function (e) { inView = e[0].isIntersecting; plan(); }, { threshold: .4 }).observe(deck);
     lay();
@@ -195,6 +211,7 @@
     es.forEach(function (e) { e.target.classList.toggle('on', e.isIntersecting || e.boundingClientRect.top < innerHeight / 2); });
   }, { rootMargin: '0px 0px -34% 0px', threshold: 1 });
   all('.steps li').forEach(function (li) { line.observe(li); });
+  new IntersectionObserver(function (e) { $('.show').classList.toggle('run', e[0].isIntersecting); }).observe($('.show'));
   new IntersectionObserver(function (e) { $('.foot-mark').classList.toggle('run', e[0].isIntersecting && !reduce); }).observe($('.foot-mark'));
 
   /* ---------- Language ---------- */
