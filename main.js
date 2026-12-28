@@ -218,7 +218,7 @@
       void box.offsetWidth;
       bars[n].classList.add('on');
       at = n;
-      if (!reduce) t = setTimeout(function () { show((n + 1) % pp.length); }, 3000);
+      if (!reduce) t = setTimeout(function () { show((n + 1) % pp.length); }, 3600);
     }
     bars.forEach(function (b, i) { b.addEventListener('click', function () { show(i); }); });
     // starts the moment a quarter of it is visible, rests when it is gone
