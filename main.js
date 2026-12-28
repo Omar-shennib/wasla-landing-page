@@ -35,12 +35,12 @@
   var heroOut = false, atContact = false;
   function wa() { $('.float-wa').classList.toggle('is-shown', heroOut && !atContact); }
   new IntersectionObserver(function (e) { heroOut = !e[0].isIntersecting; wa(); }).observe($('.hero-copy'));
-  new IntersectionObserver(function (e) { atContact = e[0].isIntersecting || e[0].boundingClientRect.top < 0; wa(); }).observe($('#process'));   // from the steps on, the main button is close enough
+  new IntersectionObserver(function (e) { atContact = e[0].isIntersecting || e[0].boundingClientRect.top < 0; wa(); }).observe($('#services'));   // from here on the page has its own WhatsApp buttons
   new IntersectionObserver(function (e) { $('.nav').classList.toggle('is-scrolled', !e[0].isIntersecting); }, { rootMargin: '-90px 0px 0px 0px' }).observe($('.hero-title'));
 
   /* ---------- Demo: scene, tab and headline word move together ---------- */
   var stage = $('.stage'), scenes = all('.scene'), tabs = all('[data-go]'), words = all('.rot-w');
-  var DUR = 5500, cur = 0, timer, seen = true;
+  var cur = 0, timer, seen = true;
   function countUp(el) {
     var to = +el.dataset.count;
     if (reduce) { el.textContent = to.toLocaleString('en-US'); return; }
@@ -75,30 +75,127 @@
   }
   function schedule() {
     clearTimeout(timer);
-    if (!reduce) timer = setTimeout(function () { if (seen) go((cur + 1) % scenes.length); else schedule(); }, DUR);
+    if (!reduce) timer = setTimeout(function () { if (seen) go((cur + 1) % scenes.length); else schedule(); }, tabs[cur].dataset.s * 1000);
   }
   new IntersectionObserver(function (e) { seen = e[0].isIntersecting; }).observe(stage);
   tabs.forEach(function (t) {
-    t.style.setProperty('--dur', DUR / 1000 + 's');
+    t.style.setProperty('--dur', t.dataset.s + 's');
     t.addEventListener('click', function () { go(+t.dataset.go); });
   });
   schedule();
 
-  /* ---------- Screens: swipe, or use the names below ---------- */
-  all('.shots').forEach(function (box) {
-    var list = box.querySelector('ul'), items = all('li', list), names = all('button', box);
-    function mark(i) { names.forEach(function (t, k) { t.classList.toggle('is-on', k === i); t.setAttribute('aria-pressed', k === i); }); }
-    mark(0);
-    names.forEach(function (t, i) {
-      t.addEventListener('click', function () {
-        list.scrollTo({ left: items[i].offsetLeft - items[0].offsetLeft, behavior: reduce ? 'auto' : 'smooth' });
+  /* ---------- Work: a stack you can throw around ---------- */
+  (function () {
+    var box = $('.deck-box'), deck = $('.deck'), cards = all('li', deck), names = all('.deck-name > span'), proj = all('[data-proj]');
+    var order = cards.slice(), n = cards.length, busy = false, used = false, inView = false, auto;
+    function lay() {
+      order.forEach(function (c, i) {
+        c.style.setProperty('--k', Math.min(i, 3));
+        c.toggleAttribute('data-hide', i > 3);
+        c.setAttribute('aria-hidden', i > 0);
+      });
+      var top = cards.indexOf(order[0]);
+      names.forEach(function (s, i) { s.classList.toggle('is-on', i === top); });
+      proj.forEach(function (b) { var on = b.dataset.proj === order[0].dataset.of; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+    }
+    // the top card flies off to one side and slips back in at the bottom
+    function away(dir, fast, done) {
+      if (busy) return;
+      busy = true;
+      var c = order.shift(), t = fast ? 170 : 300;
+      order.push(c);
+      deck.classList.remove('is-drag');
+      deck.style.setProperty('--p', 0);
+      c.style.transition = 'transform ' + t + 'ms cubic-bezier(.4,.1,.7,1), opacity ' + t + 'ms ease-in';
+      c.style.transform = reduce ? 'none' : 'translate(' + dir * 125 + '%, 4%) rotate(' + dir * 13 + 'deg)';
+      c.style.opacity = 0;
+      order.forEach(function (o, i) { if (o !== c) { o.style.setProperty('--k', Math.min(i, 3)); o.toggleAttribute('data-hide', i > 3); } });
+      setTimeout(function () {
+        c.style.transition = 'none'; c.style.transform = ''; c.style.opacity = '';
+        lay(); void c.offsetWidth; c.style.transition = '';
+        busy = false;
+        if (done) done();
+      }, t);
+    }
+    function touch() { used = true; box.classList.add('is-used'); clearTimeout(auto); }
+    var side = function () { return root.dir === 'rtl' ? 1 : -1; };
+
+    var x0, y0, t0, id = null, dx = 0;
+    deck.addEventListener('pointerdown', function (e) {
+      if (busy || e.button) return;
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; t0 = e.timeStamp; dx = 0;
+      clearTimeout(auto);
+    });
+    deck.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== id) return;
+      dx = e.clientX - x0;
+      if (!deck.classList.contains('is-drag')) {
+        if (Math.abs(dx) < 6) return;
+        deck.classList.add('is-drag');
+        deck.setPointerCapture(id);
+      }
+      order[0].style.transform = 'translate(' + dx + 'px,' + (e.clientY - y0) * .35 + 'px) rotate(' + dx * .045 + 'deg)';
+      deck.style.setProperty('--p', Math.min(Math.abs(dx) / 170, 1));
+    });
+    function drop(e) {
+      if (e.pointerId !== id) return;
+      id = null;
+      var speed = Math.abs(dx) / Math.max(e.timeStamp - t0, 1);
+      if (e.type === 'pointerup' && (Math.abs(dx) > 80 || (speed > .45 && Math.abs(dx) > 24))) { touch(); away(dx > 0 ? 1 : -1); return; }
+      if (e.type === 'pointerup' && Math.abs(dx) < 6) { touch(); away(side()); return; }   // a plain tap also flips it
+      deck.classList.remove('is-drag');
+      deck.style.setProperty('--p', 0);
+      order[0].style.transform = '';
+      plan();
+    }
+    deck.addEventListener('pointerup', drop);
+    deck.addEventListener('pointercancel', drop);
+    $('.deck-next').addEventListener('click', function () { touch(); away(side()); });
+    proj.forEach(function (b) {
+      b.addEventListener('click', function () {
+        touch();
+        var first = cards.filter(function (c) { return c.dataset.of === b.dataset.proj; })[0];
+        (function riffle() { if (order[0] !== first) away(side(), true, riffle); })();
       });
     });
-    var watch = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) mark(items.indexOf(e.target)); });
-    }, { root: list, threshold: 0.6 });
-    items.forEach(function (li) { watch.observe(li); });
-  });
+    // until someone touches it, the stack turns over by itself while it is on screen
+    function plan() {
+      clearTimeout(auto);
+      if (!used && !reduce && inView) auto = setTimeout(function () { away(side()); plan(); }, 3400);
+    }
+    new IntersectionObserver(function (e) { inView = e[0].isIntersecting; plan(); }, { threshold: .4 }).observe(deck);
+    lay();
+  })();
+
+  /* ---------- Services: pick, then the WhatsApp message writes itself ---------- */
+  (function () {
+    var chips = all('[data-pick]'), svcs = all('[data-svc]'), send = $('#sendPick'), who = null;
+    function isOn(b) { return b.getAttribute('aria-pressed') === 'true'; }
+    function write() {
+      var l = root.lang, list = svcs.filter(isOn).map(function (b) { return b.dataset[l]; });
+      var text = l === 'ar'
+        ? 'مرحبا وصلة،' + (who ? ' عندي ' + who.dataset.ar : '') + (list.length ? (who ? ' و' : ' ') + 'أريد: ' + list.join('، ') : ' أريد أن أبدأ مشروعًا')
+        : 'Hi Wasla,' + (who ? ' I have ' + who.dataset.en : '') + (list.length ? (who ? ' and' : '') + ' I need: ' + list.join(', ') : ' I want to start a project');
+      send.href = WA + '?text=' + encodeURIComponent(text);
+    }
+    function choose(c) {
+      who = c;
+      chips.forEach(function (b) { b.classList.toggle('is-on', b === c); b.setAttribute('aria-pressed', b === c); });
+      var want = c.dataset.pick.split(' ');
+      svcs.forEach(function (b, i) { setTimeout(function () { b.setAttribute('aria-pressed', want.indexOf(b.dataset.svc) > -1); write(); }, reduce ? 0 : i * 70); });
+    }
+    chips.forEach(function (c) { c.addEventListener('click', function () { choose(c); }); });
+    svcs.forEach(function (b) { b.addEventListener('click', function () { b.setAttribute('aria-pressed', !isOn(b)); write(); }); });
+    choose(chips[0]);
+    root.addEventListener('wasla-lang', write);
+  })();
+
+  /* ---------- Process line, footer light ---------- */
+  var line = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { e.target.classList.toggle('on', e.isIntersecting || e.boundingClientRect.top < innerHeight / 2); });
+  }, { rootMargin: '0px 0px -34% 0px', threshold: 1 });
+  all('.steps li').forEach(function (li) { line.observe(li); });
+  new IntersectionObserver(function (e) { $('.foot-mark').classList.toggle('run', e[0].isIntersecting && !reduce); }).observe($('.foot-mark'));
 
   /* ---------- Language ---------- */
   $('#langToggle').addEventListener('click', function () {
@@ -109,7 +206,7 @@
       root.dir = l === 'ar' ? 'rtl' : 'ltr';
       document.title = l === 'ar' ? 'وصلة للحلول التقنية' : 'Wasla Tech Solutions';
       try { localStorage.setItem('wasla-lang', l); } catch (e) {}
-      all('.shots ul').forEach(function (u) { u.scrollLeft = 0; });
+      root.dispatchEvent(new Event('wasla-lang'));
       document.body.classList.remove('lang-fade');
     }, reduce ? 0 : 200);
   });
