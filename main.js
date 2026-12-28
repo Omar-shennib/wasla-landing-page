@@ -88,6 +88,8 @@
     t.style.setProperty('--dur', t.dataset.s + 's');
     t.addEventListener('click', function () { go(+t.dataset.go); });
   });
+  // unpack the shop's pictures ahead of time, so none is decoded in the middle of a move
+  all('.s-app img').forEach(function (i) { i.loading = 'eager'; if (i.decode) i.decode().catch(function () {}); });
   place(0);
   if (root.classList.contains('opening')) setTimeout(function () { root.classList.remove('opening'); schedule(); }, 1500);
   else schedule();
@@ -208,7 +210,8 @@
 
   /* ---------- Process scenes, wall, footer light ---------- */
   (function () {
-    var box = $('.pp-box'), pp = all('.pp'), bars = all('.pp-bars button'), at = 0, t;
+    var box = $('.pp-box'), pp = all('.pp'), bars = all('.pp-bars button'), LEN = [3.4, 3.4, 3.4, 6], at = 0, t;
+    bars.forEach(function (b, i) { b.style.setProperty('--dur', LEN[i] + 's'); });
     function show(n) {
       clearTimeout(t);
       pp.forEach(function (p, i) { p.classList.toggle('was', i === at && i !== n); p.classList.remove('on'); });
@@ -218,7 +221,7 @@
       void box.offsetWidth;
       bars[n].classList.add('on');
       at = n;
-      if (!reduce) t = setTimeout(function () { show((n + 1) % pp.length); }, 3600);
+      if (!reduce) t = setTimeout(function () { show((n + 1) % pp.length); }, LEN[n] * 1000);
     }
     bars.forEach(function (b, i) { b.addEventListener('click', function () { show(i); }); });
     // starts the moment a quarter of it is visible, rests when it is gone
