@@ -2,31 +2,107 @@
   var root = document.documentElement;
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var WA = 'https://wa.me/218930777510';
-
-  // Always open at the top: no restored scroll, no leftover #section in the URL.
-  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-  scrollTo(0, 0);
+  var $ = function (s) { return document.querySelector(s); };
+  var all = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
 
   // In-page links scroll smoothly without writing #section into the URL.
   document.addEventListener('click', function (e) {
     var a = e.target.closest('a[href^="#"]');
     if (!a) return;
     var id = a.getAttribute('href').slice(1);
-    var target = id === 'top' ? document.body : document.getElementById(id);
+    var target = document.getElementById(id);
     if (!target) return;
     e.preventDefault();
     if (id === 'top') scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
     else target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
   });
 
-  // WhatsApp links carry a prefilled message per service.
-  document.querySelectorAll('[data-wa]').forEach(function (a) {
-    a.href = WA + '?text=' + encodeURIComponent(a.dataset.wa);
+  // WhatsApp links carry a prefilled message.
+  all('[data-wa]').forEach(function (a) { a.href = WA + '?text=' + encodeURIComponent(a.dataset.wa); });
+
+  // Reveal on scroll, and mark the current section in the nav.
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  all('[data-reveal]').forEach(function (el) { io.observe(el); });
+  var links = all('.nav-links a');
+  var spy = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { links.forEach(function (a) { if (a.getAttribute('href') === '#' + e.target.id) a.classList.toggle('is-active', e.isIntersecting); }); });
+  }, { rootMargin: '-45% 0px -50% 0px' });
+  all('main section[id]').forEach(function (s) { spy.observe(s); });
+
+  // Nav line and floating WhatsApp button: observers, so scrolling runs no script.
+  var heroOut = false, atContact = false;
+  function wa() { $('.float-wa').classList.toggle('is-shown', heroOut && !atContact); }
+  new IntersectionObserver(function (e) { heroOut = !e[0].isIntersecting; wa(); }).observe($('.hero-copy'));
+  new IntersectionObserver(function (e) { atContact = e[0].isIntersecting || e[0].boundingClientRect.top < 0; wa(); }).observe($('.contact'));
+  new IntersectionObserver(function (e) { $('.nav').classList.toggle('is-scrolled', !e[0].isIntersecting); }, { rootMargin: '-90px 0px 0px 0px' }).observe($('.hero-title'));
+
+  /* ---------- Demo: scene, tab and headline word move together ---------- */
+  var stage = $('.stage'), scenes = all('.scene'), tabs = all('[data-go]'), words = all('.rot-w');
+  var DUR = 5500, cur = 0, timer, seen = true;
+  all('.chart i').forEach(function (b, k) { b.style.setProperty('--i', k); });
+  function countUp(el) {
+    var to = +el.dataset.count;
+    if (reduce) { el.textContent = to.toLocaleString('en-US'); return; }
+    var t0 = performance.now();
+    (function tick(t) {
+      var p = Math.max(0, Math.min((t - t0) / 1100, 1));
+      el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString('en-US');
+      if (p < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+  // The QR scene's photos load when it is up next, not on first load.
+  function loadPhotos(n) {
+    if (n < 2) return;
+    all('img[data-src]', stage).forEach(function (i) {
+      i.src = i.dataset.src; i.removeAttribute('data-src');
+    });
+  }
+  function swap(list, n) {
+    var old = list[cur];
+    old.classList.remove('is-on'); old.classList.add('is-out');
+    setTimeout(function () { old.classList.remove('is-out'); }, 600);
+    list[n].classList.remove('is-out'); list[n].classList.add('is-on');
+  }
+  function go(n) {
+    if (n === cur) return;
+    loadPhotos(n);
+    swap(words, n); swap(scenes, n);
+    tabs[cur].classList.remove('is-on'); tabs[n].classList.add('is-on');
+    cur = n;
+    all('[data-count]', scenes[n]).forEach(countUp);
+    schedule();
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (!reduce) timer = setTimeout(function () { if (seen) go((cur + 1) % scenes.length); else schedule(); }, DUR);
+  }
+  new IntersectionObserver(function (e) { seen = e[0].isIntersecting; }).observe(stage);
+  tabs.forEach(function (t) {
+    t.style.setProperty('--dur', DUR / 1000 + 's');
+    t.addEventListener('click', function () { go(+t.dataset.go); });
+  });
+  schedule();
+
+  /* ---------- Screens: swipe, or use the names below ---------- */
+  all('.shots').forEach(function (box) {
+    var list = box.querySelector('ul'), items = all('li', list), names = all('button', box);
+    function mark(i) { names.forEach(function (t, k) { t.classList.toggle('is-on', k === i); t.setAttribute('aria-pressed', k === i); }); }
+    mark(0);
+    names.forEach(function (t, i) {
+      t.addEventListener('click', function () {
+        list.scrollTo({ left: items[i].offsetLeft - items[0].offsetLeft, behavior: reduce ? 'auto' : 'smooth' });
+      });
+    });
+    var watch = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) mark(items.indexOf(e.target)); });
+    }, { root: list, threshold: 0.6 });
+    items.forEach(function (li) { watch.observe(li); });
   });
 
-  // Language toggle with a quick crossfade.
-  document.getElementById('langToggle').addEventListener('click', function () {
+  /* ---------- Language ---------- */
+  $('#langToggle').addEventListener('click', function () {
     document.body.classList.add('lang-fade');
     setTimeout(function () {
       var l = root.lang === 'ar' ? 'en' : 'ar';
@@ -34,165 +110,8 @@
       root.dir = l === 'ar' ? 'rtl' : 'ltr';
       document.title = l === 'ar' ? 'وصلة للحلول التقنية' : 'Wasla Tech Solutions';
       try { localStorage.setItem('wasla-lang', l); } catch (e) {}
+      all('.shots ul').forEach(function (u) { u.scrollLeft = 0; });
       document.body.classList.remove('lang-fade');
-    }, reduce ? 0 : 220);
+    }, reduce ? 0 : 200);
   });
-
-  // Nav state, scroll progress, floating WhatsApp button.
-  var nav = document.querySelector('.nav');
-  var bar = document.querySelector('.progress');
-  var call = document.querySelector('.float-wa');
-  var contact = document.getElementById('contact');
-  function onScroll() {
-    var y = scrollY, max = root.scrollHeight - innerHeight;
-    nav.classList.toggle('is-scrolled', y > 8);
-    bar.style.transform = 'scaleX(' + (max > 0 ? y / max : 0) + ')';
-    call.classList.toggle('is-shown', y > innerHeight * 0.8 && contact.getBoundingClientRect().top > innerHeight * 0.7);
-  }
-  addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-
-  // Reveal on scroll.
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      if (!e.isIntersecting) return;
-      e.target.classList.add('is-in');
-      e.target.querySelectorAll('[data-count]').forEach(countUp);
-      io.unobserve(e.target);
-    });
-  }, { threshold: 0.15, rootMargin: '0px 0px -6% 0px' });
-  document.querySelectorAll('[data-reveal]').forEach(function (el) { io.observe(el); });
-
-  // Active nav link.
-  var links = document.querySelectorAll('.nav-links a');
-  var spy = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      if (!e.isIntersecting) return;
-      links.forEach(function (a) { a.classList.toggle('is-active', a.getAttribute('href') === '#' + e.target.id); });
-    });
-  }, { rootMargin: '-45% 0px -50% 0px' });
-  document.querySelectorAll('main section[id]').forEach(function (s) { spy.observe(s); });
-
-  // Count-up numbers.
-  function countUp(el) {
-    var to = +el.dataset.count;
-    if (reduce) { el.textContent = to.toLocaleString('en-US'); return; }
-    var t0 = performance.now(), dur = 1400;
-    (function tick(t) {
-      var p = Math.min((t - t0) / dur, 1), e = 1 - Math.pow(1 - p, 3);
-      el.textContent = Math.round(to * e).toLocaleString('en-US');
-      if (p < 1) requestAnimationFrame(tick);
-    })(t0);
-  }
-
-  // Chart bar stagger.
-  document.querySelectorAll('.chart i').forEach(function (b, k) { b.style.setProperty('--i', k); });
-
-  // Hero stage: scenes, tabs and headline word stay in sync.
-  var stage = document.querySelector('.stage');
-  var scenes = stage.querySelectorAll('.scene');
-  var tabs = stage.querySelectorAll('[data-go]');
-  var words = document.querySelectorAll('.rot-w');
-  var DUR = 5500, cur = 0, timer;
-
-  function go(n) {
-    if (n === cur) return;
-    loadPhotos(n);
-    words[cur].classList.remove('is-on');
-    words[cur].classList.add('is-out');
-    (function (w) { setTimeout(function () { w.classList.remove('is-out'); }, 700); })(words[cur]);
-    scenes[cur].classList.remove('is-on');
-    scenes[cur].classList.add('is-out');
-    (function (s) { setTimeout(function () { if (!s.classList.contains('is-on')) s.classList.remove('is-out'); }, 650); })(scenes[cur]);
-    tabs[cur].classList.remove('is-on');
-    cur = n;
-    words[cur].classList.add('is-on');
-    scenes[cur].classList.remove('is-out');
-    scenes[cur].classList.add('is-on');
-    tabs[cur].classList.add('is-on');
-    scenes[cur].querySelectorAll('[data-count]').forEach(countUp);
-    schedule();
-  }
-  // The QR scene's photos load when it is up next, not on first load.
-  function loadPhotos(n) {
-    if (n < 2) return;
-    stage.querySelectorAll('img[data-src]').forEach(function (i) {
-      if (i.classList.contains('qr-bg') && innerWidth <= 720) return;
-      i.src = i.dataset.src; i.removeAttribute('data-src');
-    });
-  }
-  // The stage rests while it is off screen.
-  var stageSeen = true;
-  new IntersectionObserver(function (e) { stageSeen = e[0].isIntersecting; }).observe(stage);
-  function schedule() {
-    clearTimeout(timer);
-    if (!reduce) timer = setTimeout(function () { if (stageSeen) go((cur + 1) % scenes.length); else schedule(); }, DUR);
-  }
-  tabs.forEach(function (t) {
-    t.style.setProperty('--dur', DUR / 1000 + 's');
-    t.addEventListener('click', function () { go(+t.dataset.go); });
-  });
-  schedule();
-
-  // ERP case study: stacked screens, the chosen one shuffles to the front.
-  var deck = document.querySelector('.deck');
-  if (deck) {
-    var cards = deck.querySelectorAll('.deck-card');
-    var dtabs = document.querySelectorAll('[data-card]');
-    var front = 0, deckTimer, hovering = false;
-    function layout(n, animate) {
-      var prev = front;
-      front = n;
-      cards.forEach(function (c, i) {
-        c.style.setProperty('--k', (i - front + cards.length) % cards.length);
-        c.classList.toggle('is-front', i === front);
-      });
-      dtabs.forEach(function (t, i) { t.classList.toggle('is-on', i === front); });
-      if (animate && prev !== front && !reduce) {
-        var out = cards[prev];
-        out.classList.remove('is-leaving');
-        void out.offsetWidth;
-        out.classList.add('is-leaving');
-      }
-      clearTimeout(deckTimer);
-      if (!reduce) deckTimer = setTimeout(function () { if (!hovering) layout((front + 1) % cards.length, true); else layout(front); }, 4500);
-    }
-    cards.forEach(function (c, i) { c.addEventListener('click', function () { layout(i, true); }); });
-    dtabs.forEach(function (t, i) { t.addEventListener('click', function () { layout(i, true); }); });
-    deck.addEventListener('pointerenter', function () { hovering = true; });
-    deck.addEventListener('pointerleave', function () { hovering = false; });
-    layout(0);
-  }
-
-  // Light up ERP tiles one after another.
-  var tiles = document.querySelectorAll('.tiles > span:not(.core)');
-  var lit = 0;
-  if (tiles.length && !reduce) setInterval(function () {
-    tiles.forEach(function (t, k) { t.classList.toggle('lit', k === lit); });
-    lit = (lit + 1) % tiles.length;
-  }, 900);
-
-  // Pointer effects: spotlight on cards, tilt on screenshots.
-  if (!reduce && matchMedia('(hover: hover)').matches) {
-    document.querySelectorAll('.card').forEach(function (el) {
-      el.addEventListener('pointermove', function (e) {
-        var r = el.getBoundingClientRect();
-        el.style.setProperty('--mx', e.clientX - r.left + 'px');
-        el.style.setProperty('--my', e.clientY - r.top + 'px');
-      });
-    });
-    document.querySelectorAll('[data-tilt]').forEach(function (el) {
-      el.addEventListener('pointermove', function (e) {
-        var r = el.getBoundingClientRect();
-        var x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-        el.style.setProperty('--rx', (-y * 6).toFixed(2) + 'deg');
-        el.style.setProperty('--ry', (x * 8).toFixed(2) + 'deg');
-      });
-      el.addEventListener('pointerleave', function () {
-        el.style.setProperty('--rx', '0deg');
-        el.style.setProperty('--ry', '0deg');
-      });
-    });
-  }
-
 })();
