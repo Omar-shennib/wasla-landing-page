@@ -97,6 +97,7 @@
 
   function go(n) {
     if (n === cur) return;
+    loadPhotos(n);
     words[cur].classList.remove('is-on');
     words[cur].classList.add('is-out');
     (function (w) { setTimeout(function () { w.classList.remove('is-out'); }, 700); })(words[cur]);
@@ -112,9 +113,20 @@
     scenes[cur].querySelectorAll('[data-count]').forEach(countUp);
     schedule();
   }
+  // The QR scene's photos load when it is up next, not on first load.
+  function loadPhotos(n) {
+    if (n < 2) return;
+    stage.querySelectorAll('img[data-src]').forEach(function (i) {
+      if (i.classList.contains('qr-bg') && innerWidth <= 720) return;
+      i.src = i.dataset.src; i.removeAttribute('data-src');
+    });
+  }
+  // The stage rests while it is off screen.
+  var stageSeen = true;
+  new IntersectionObserver(function (e) { stageSeen = e[0].isIntersecting; }).observe(stage);
   function schedule() {
     clearTimeout(timer);
-    if (!reduce) timer = setTimeout(function () { go((cur + 1) % scenes.length); }, DUR);
+    if (!reduce) timer = setTimeout(function () { if (stageSeen) go((cur + 1) % scenes.length); else schedule(); }, DUR);
   }
   tabs.forEach(function (t) {
     t.style.setProperty('--dur', DUR / 1000 + 's');
@@ -183,26 +195,4 @@
     });
   }
 
-  // Ripple on button press.
-  document.addEventListener('pointerdown', function (e) {
-    var b = e.target.closest('.btn, .pill');
-    if (!b || reduce) return;
-    var r = b.getBoundingClientRect(), s = document.createElement('span');
-    s.className = 'ripple';
-    s.style.left = e.clientX - r.left + 'px';
-    s.style.top = e.clientY - r.top + 'px';
-    b.appendChild(s);
-    s.addEventListener('animationend', function () { s.remove(); });
-  });
-
-  // Real QR code that opens a WhatsApp chat with Wasla.
-  if (window.qrcode) {
-    var q = qrcode(0, 'M');
-    q.addData(WA);
-    q.make();
-    var n = q.getModuleCount(), d = '';
-    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
-    var svg = '<svg viewBox="0 0 ' + n + ' ' + n + '" shape-rendering="crispEdges"><path d="' + d + '" fill="#111"/></svg>';
-    document.querySelectorAll('.qr-code').forEach(function (el) { el.innerHTML = svg; });
-  }
 })();
