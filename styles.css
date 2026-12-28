@@ -50,13 +50,13 @@ html[lang="ar"] [lang="en"], html[lang="en"] [lang="ar"] { display: none !import
 .btn:active { transform: scale(.98); }
 
 /* ---------- Hero ---------- */
-.hero { --cx: 9.02%; --cw: 2.3%; position: relative; background: var(--o); padding-top: 76px; overflow: clip; }
+.hero { --cx: 9.02%; --cw: 2.4%; position: relative; background: var(--o); padding-top: 76px; overflow: clip; }
 .rig { position: relative; width: min(100%, 1320px, calc((100svh - 400px) * 2.08)); margin-inline: auto; display: flex; flex-direction: column; min-height: calc(100svh - 76px); container-type: inline-size; }
 .mark { display: block; }
 .mark img { width: 100%; }
 .hero-body { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: .75rem; padding: 1.5rem 16px 36px; }
 /* carries the rendered cable on, behind the button and out of the section */
-.cable { position: absolute; top: -1px; bottom: 0; left: var(--cx); width: var(--cw); margin-left: calc(var(--cw) / -2); background: linear-gradient(90deg, #2a2522, #16120f 12%, #15110f 50%, #1d1916 75%, #25211e 90%, #3a3330); box-shadow: 7px 0 10px -1px rgb(110 25 0 / .5); }
+.cable { position: absolute; top: -4px; bottom: 0; left: var(--cx); width: var(--cw); margin-left: calc(var(--cw) / -2); background: linear-gradient(90deg, #2a2522, #16120f 12%, #15110f 50%, #1d1916 75%, #25211e 90%, #3a3330); box-shadow: 7px 0 10px -1px rgb(110 25 0 / .5); }
 html[lang="en"] .hero { --cx: 87.2%; }
 .hero h1 { position: relative; font-weight: 800; font-size: clamp(1.9rem, 9.2vw, 4.4rem); padding-inline-end: 13%; }
 html[lang="en"] .hero h1 { font-size: clamp(2.2rem, 11.4vw, 5rem); padding-inline-end: 16%; }
