@@ -206,11 +206,24 @@
     root.addEventListener('wasla-lang', write);
   })();
 
-  /* ---------- Process line, footer light ---------- */
-  var line = new IntersectionObserver(function (es) {
-    es.forEach(function (e) { e.target.classList.toggle('on', e.isIntersecting || e.boundingClientRect.top < innerHeight / 2); });
-  }, { rootMargin: '0px 0px -34% 0px', threshold: 1 });
-  all('.steps li').forEach(function (li) { line.observe(li); });
+  /* ---------- Process scenes, wall, footer light ---------- */
+  (function () {
+    var box = $('.pp-box'), pp = all('.pp'), bars = all('.pp-bars button'), at = 0, t;
+    function show(n) {
+      clearTimeout(t);
+      pp.forEach(function (p, i) { p.classList.toggle('was', i === at && i !== n); p.classList.remove('on'); });
+      void box.offsetWidth;                       // restart the scene's animations, also when it is shown twice in a row
+      pp[n].classList.add('on');
+      bars.forEach(function (b, i) { b.classList.remove('on'); b.classList.toggle('done', i < n); });
+      void box.offsetWidth;
+      bars[n].classList.add('on');
+      at = n;
+      if (!reduce) t = setTimeout(function () { show((n + 1) % pp.length); }, 3000);
+    }
+    bars.forEach(function (b, i) { b.addEventListener('click', function () { show(i); }); });
+    // starts the moment a quarter of it is visible, rests when it is gone
+    new IntersectionObserver(function (e) { if (e[0].isIntersecting) show(0); else clearTimeout(t); }, { threshold: .25 }).observe(box);
+  })();
   new IntersectionObserver(function (e) { $('.show').classList.toggle('run', e[0].isIntersecting); }).observe($('.show'));
   new IntersectionObserver(function (e) { $('.foot-mark').classList.toggle('run', e[0].isIntersecting && !reduce); }).observe($('.foot-mark'));
 
