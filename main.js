@@ -1,173 +1,32 @@
 (function () {
   var root = document.documentElement;
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var $ = function (s) { return document.querySelector(s); };
-  var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
+  var WA = 'https://wa.me/218930777510';
 
-  // Without this class the page is static and complete: every card lit, nothing pinned.
-  if (!reduce) root.classList.add('js');
+  // Always open at the top: no restored scroll, no leftover #section in the URL.
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  scrollTo(0, 0);
 
-  // In-page links scroll without writing #section into the URL.
+  // In-page links scroll smoothly without writing #section into the URL.
   document.addEventListener('click', function (e) {
     var a = e.target.closest('a[href^="#"]');
     if (!a) return;
-    var target = document.getElementById(a.getAttribute('href').slice(1));
+    var id = a.getAttribute('href').slice(1);
+    var target = id === 'top' ? document.body : document.getElementById(id);
     if (!target) return;
     e.preventDefault();
-    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+    if (id === 'top') scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    else target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
   });
 
-  /* ---------- One sale: a cable that runs card to card ---------- */
-  var story = $('.story'), pin = $('.pin'), cable = $('.cable');
-  var nodes = story.querySelectorAll('.node');
-  var w0 = $('.w0'), w1 = $('.w1'), w2 = $('.w2');
-  var total = 0, stops = [], startLen = 0;
-
-  function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
-
-  // straight runs with rounded corners through a list of points
-  function rounded(p, r) {
-    var d = 'M' + p[0], i;
-    for (i = 1; i < p.length - 1; i++) {
-      var a = p[i - 1], b = p[i], c = p[i + 1];
-      var la = Math.hypot(b[0] - a[0], b[1] - a[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]);
-      if (!la || !lc) continue;
-      var q = Math.min(r, la / 2, lc / 2);
-      d += 'L' + (b[0] + (a[0] - b[0]) * q / la) + ',' + (b[1] + (a[1] - b[1]) * q / la) +
-        'Q' + b + ' ' + (b[0] + (c[0] - b[0]) * q / lc) + ',' + (b[1] + (c[1] - b[1]) * q / lc);
-    }
-    return d + 'L' + p[p.length - 1];
-  }
-
-  function draw() {
-    var box = pin.getBoundingClientRect(), cr = cable.getBoundingClientRect();
-    var x0 = cr.left + cr.width / 2 - box.left;          // where the hero cable leaves off
-    var w = Math.min(cr.width, 26);
-    var b = [].map.call(nodes, function (n) {
-      var r = n.getBoundingClientRect();
-      return { l: r.left - box.left, r: r.right - box.left, x: (r.left + r.right) / 2 - box.left, y: (r.top + r.bottom) / 2 - box.top, t: r.top - box.top };
-    });
-    var pts = [[x0, -w]], marks = [];
-    if (innerWidth >= 1000) {
-      // side by side: across the top to the first card, then stepping card to card
-      var top = b[0].t - 54;
-      pts.push([x0, top], [b[0].x, top]);
-      b.forEach(function (n, i) {
-        pts.push([n.x, n.y]); marks.push(pts.length - 1);
-        if (b[i + 1]) pts.push([b[i + 1].x, n.y]);
-      });
-    } else {
-      // stacked: down one side, through a card, down the other
-      var far = box.width - x0, side = x0;
-      b.forEach(function (n, i) {
-        pts.push([side, n.y]);
-        side = side === x0 ? far : x0;
-        pts.push([i === 3 ? n.x : side, n.y]);
-        marks.push(pts.length - 2);
-      });
-    }
-    var d = rounded(pts, 30);
-    [w0, w1, w2].forEach(function (p) { p.setAttribute('d', d); });
-    w0.style.strokeWidth = w1.style.strokeWidth = w;
-    w2.style.strokeWidth = Math.max(1.5, w * .16);
-    w2.style.transform = 'translate(' + -w * .22 + 'px,' + -w * .22 + 'px)';
-    total = w1.getTotalLength();
-    // length along the cable at which it reaches each card
-    var sum = 0, at = [0];
-    for (var i = 1; i < pts.length; i++) at.push(sum += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    stops = marks.map(function (m, i) {
-      var into = innerWidth >= 1000 ? -70 : Math.min(Math.abs(b[i].l - pts[m][0]), Math.abs(b[i].r - pts[m][0])) + 4;
-      return (at[m] + into) / sum;
-    });
-    startLen = stops[0] * .55;
-    w1.style.strokeDasharray = w2.style.strokeDasharray = reduce ? 'none' : total + ' ' + total;
-  }
-
-  function setOn(n, on) {
-    if (n.classList.contains('is-on') === on) return;
-    n.classList.toggle('is-on', on);
-    each(n.querySelectorAll('[data-to]'), function (el) {
-      var from = +el.dataset.from, to = +el.dataset.to, t0 = performance.now();
-      if (!on) { el.textContent = fmt(from); return; }
-      (function tick(t) {
-        if (!n.classList.contains('is-on')) return;
-        var p = Math.min(Math.max((t - t0) / 500, 0), 1);
-        el.textContent = fmt(from + (to - from) * p);
-        if (p < 1) requestAnimationFrame(tick);
-      })(t0);
-    });
-  }
-
-  function run() {
-    var r = story.getBoundingClientRect(), vh = innerHeight;
-    if (r.top > vh || r.bottom < 0) return;
-    // starts while the section is still arriving, finishes a little before it lets go
-    var p = (vh * .35 - r.top) / (r.height - vh * 1.0 + vh * .35 - vh * .3);
-    p = Math.max(0, Math.min(1, p));
-    p = startLen + (1 - startLen) * p;
-    w1.style.strokeDashoffset = w2.style.strokeDashoffset = total * (1 - p);
-    each(nodes, function (n, i) { setOn(n, p >= stops[i]); });
-  }
-
-  /* ---------- Scroll state ---------- */
-  var nav = $('.nav'), wa = $('.float-wa'), hero = $('.hero'), contact = $('.contact'), services = $('.services');
-  var queued = false;
-  function frame() {
-    queued = false;
-    var past = hero.getBoundingClientRect().bottom;
-    nav.classList.toggle('is-scrolled', scrollY > 24);
-    // not over the pinned cards or the service rows, and not next to the main button
-    var sv = services.getBoundingClientRect();
-    wa.classList.toggle('is-shown', story.getBoundingClientRect().bottom < innerHeight * .6 && contact.getBoundingClientRect().top > innerHeight * .7 && (sv.top > innerHeight || sv.bottom < innerHeight * .8));
-    if (!reduce && past < innerHeight * 1.5) run();
-  }
-  function onScroll() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
-  function relayout() { draw(); onScroll(); }
-  addEventListener('scroll', onScroll, { passive: true });
-  new ResizeObserver(relayout).observe(pin);
-  addEventListener('load', relayout);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
-  relayout();
-
-  /* ---------- Contact: plug in on arrival ---------- */
-  new IntersectionObserver(function (es, io) {
-    if (!es[0].isIntersecting) return;
-    es[0].target.classList.add('is-in');
-    io.disconnect();
-  }, { threshold: .55 }).observe($('.plugs'));
-
-  /* ---------- Screens: swipe, or use the names below ---------- */
-  each(document.querySelectorAll('[data-shots]'), function (box) {
-    var list = box.querySelector('ul'), items = list.children, tabs = box.querySelectorAll('button');
-    var now = 0;
-    function mark(i) { now = i; each(tabs, function (t, k) { t.classList.toggle('is-on', k === i); t.setAttribute('aria-pressed', k === i); }); }
-    mark(0);
-    each(tabs, function (t, i) {
-      t.addEventListener('click', function () {
-        var li = items[i].getBoundingClientRect(), first = list.getBoundingClientRect(), pad = parseFloat(getComputedStyle(list).paddingInlineStart);
-        var dx = root.dir === 'rtl' ? li.right - (first.right - pad) : li.left - (first.left + pad);
-        list.scrollBy({ left: dx, behavior: reduce ? 'auto' : 'smooth' });
-      });
-    });
-    list.addEventListener('scroll', function () {
-      var c = list.getBoundingClientRect(), mid = (c.left + c.right) / 2, best = 0, dist = 1e9;
-      each(items, function (li, i) { var r = li.getBoundingClientRect(), d = Math.abs((r.left + r.right) / 2 - mid); if (d < dist) { dist = d; best = i; } });
-      if (best !== now) mark(best);
-    }, { passive: true });
+  // WhatsApp links carry a prefilled message per service.
+  document.querySelectorAll('[data-wa]').forEach(function (a) {
+    a.href = WA + '?text=' + encodeURIComponent(a.dataset.wa);
   });
 
-  /* ---------- Services: opening one closes the one above, so keep the tapped row in view ---------- */
-  each(document.querySelectorAll('.svc summary'), function (s) {
-    s.addEventListener('click', function () {
-      setTimeout(function () {
-        var top = s.getBoundingClientRect().top;
-        if (s.parentNode.open && (top < 76 || top > innerHeight * .6)) scrollBy({ top: top - 88, behavior: reduce ? 'auto' : 'smooth' });
-      }, reduce ? 30 : 430);
-    });
-  });
-
-  /* ---------- Language ---------- */
-  $('#langToggle').addEventListener('click', function () {
+  // Language toggle with a quick crossfade.
+  document.getElementById('langToggle').addEventListener('click', function () {
     document.body.classList.add('lang-fade');
     setTimeout(function () {
       var l = root.lang === 'ar' ? 'en' : 'ar';
@@ -175,9 +34,175 @@
       root.dir = l === 'ar' ? 'rtl' : 'ltr';
       document.title = l === 'ar' ? 'وصلة للحلول التقنية' : 'Wasla Tech Solutions';
       try { localStorage.setItem('wasla-lang', l); } catch (e) {}
-      each(document.querySelectorAll('[data-shots] ul'), function (u) { u.scrollLeft = 0; });
-      relayout();
       document.body.classList.remove('lang-fade');
-    }, reduce ? 0 : 200);
+    }, reduce ? 0 : 220);
   });
+
+  // Nav state, scroll progress, floating WhatsApp button.
+  var nav = document.querySelector('.nav');
+  var bar = document.querySelector('.progress');
+  var call = document.querySelector('.float-wa');
+  var contact = document.getElementById('contact');
+  function onScroll() {
+    var y = scrollY, max = root.scrollHeight - innerHeight;
+    nav.classList.toggle('is-scrolled', y > 8);
+    bar.style.transform = 'scaleX(' + (max > 0 ? y / max : 0) + ')';
+    call.classList.toggle('is-shown', y > innerHeight * 0.8 && contact.getBoundingClientRect().top > innerHeight * 0.7);
+  }
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // Reveal on scroll.
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('is-in');
+      e.target.querySelectorAll('[data-count]').forEach(countUp);
+      io.unobserve(e.target);
+    });
+  }, { threshold: 0.15, rootMargin: '0px 0px -6% 0px' });
+  document.querySelectorAll('[data-reveal]').forEach(function (el) { io.observe(el); });
+
+  // Active nav link.
+  var links = document.querySelectorAll('.nav-links a');
+  var spy = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      links.forEach(function (a) { a.classList.toggle('is-active', a.getAttribute('href') === '#' + e.target.id); });
+    });
+  }, { rootMargin: '-45% 0px -50% 0px' });
+  document.querySelectorAll('main section[id]').forEach(function (s) { spy.observe(s); });
+
+  // Count-up numbers.
+  function countUp(el) {
+    var to = +el.dataset.count;
+    if (reduce) { el.textContent = to.toLocaleString('en-US'); return; }
+    var t0 = performance.now(), dur = 1400;
+    (function tick(t) {
+      var p = Math.min((t - t0) / dur, 1), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(to * e).toLocaleString('en-US');
+      if (p < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+
+  // Chart bar stagger.
+  document.querySelectorAll('.chart i').forEach(function (b, k) { b.style.setProperty('--i', k); });
+
+  // Hero stage: scenes, tabs and headline word stay in sync.
+  var stage = document.querySelector('.stage');
+  var scenes = stage.querySelectorAll('.scene');
+  var tabs = stage.querySelectorAll('[data-go]');
+  var words = document.querySelectorAll('.rot-w');
+  var DUR = 5500, cur = 0, timer;
+
+  function go(n) {
+    if (n === cur) return;
+    words[cur].classList.remove('is-on');
+    words[cur].classList.add('is-out');
+    (function (w) { setTimeout(function () { w.classList.remove('is-out'); }, 700); })(words[cur]);
+    scenes[cur].classList.remove('is-on');
+    scenes[cur].classList.add('is-out');
+    (function (s) { setTimeout(function () { if (!s.classList.contains('is-on')) s.classList.remove('is-out'); }, 650); })(scenes[cur]);
+    tabs[cur].classList.remove('is-on');
+    cur = n;
+    words[cur].classList.add('is-on');
+    scenes[cur].classList.remove('is-out');
+    scenes[cur].classList.add('is-on');
+    tabs[cur].classList.add('is-on');
+    scenes[cur].querySelectorAll('[data-count]').forEach(countUp);
+    schedule();
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (!reduce) timer = setTimeout(function () { go((cur + 1) % scenes.length); }, DUR);
+  }
+  tabs.forEach(function (t) {
+    t.style.setProperty('--dur', DUR / 1000 + 's');
+    t.addEventListener('click', function () { go(+t.dataset.go); });
+  });
+  schedule();
+
+  // ERP case study: stacked screens, the chosen one shuffles to the front.
+  var deck = document.querySelector('.deck');
+  if (deck) {
+    var cards = deck.querySelectorAll('.deck-card');
+    var dtabs = document.querySelectorAll('[data-card]');
+    var front = 0, deckTimer, hovering = false;
+    function layout(n, animate) {
+      var prev = front;
+      front = n;
+      cards.forEach(function (c, i) {
+        c.style.setProperty('--k', (i - front + cards.length) % cards.length);
+        c.classList.toggle('is-front', i === front);
+      });
+      dtabs.forEach(function (t, i) { t.classList.toggle('is-on', i === front); });
+      if (animate && prev !== front && !reduce) {
+        var out = cards[prev];
+        out.classList.remove('is-leaving');
+        void out.offsetWidth;
+        out.classList.add('is-leaving');
+      }
+      clearTimeout(deckTimer);
+      if (!reduce) deckTimer = setTimeout(function () { if (!hovering) layout((front + 1) % cards.length, true); else layout(front); }, 4500);
+    }
+    cards.forEach(function (c, i) { c.addEventListener('click', function () { layout(i, true); }); });
+    dtabs.forEach(function (t, i) { t.addEventListener('click', function () { layout(i, true); }); });
+    deck.addEventListener('pointerenter', function () { hovering = true; });
+    deck.addEventListener('pointerleave', function () { hovering = false; });
+    layout(0);
+  }
+
+  // Light up ERP tiles one after another.
+  var tiles = document.querySelectorAll('.tiles > span:not(.core)');
+  var lit = 0;
+  if (tiles.length && !reduce) setInterval(function () {
+    tiles.forEach(function (t, k) { t.classList.toggle('lit', k === lit); });
+    lit = (lit + 1) % tiles.length;
+  }, 900);
+
+  // Pointer effects: spotlight on cards, tilt on screenshots.
+  if (!reduce && matchMedia('(hover: hover)').matches) {
+    document.querySelectorAll('.card').forEach(function (el) {
+      el.addEventListener('pointermove', function (e) {
+        var r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', e.clientX - r.left + 'px');
+        el.style.setProperty('--my', e.clientY - r.top + 'px');
+      });
+    });
+    document.querySelectorAll('[data-tilt]').forEach(function (el) {
+      el.addEventListener('pointermove', function (e) {
+        var r = el.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+        el.style.setProperty('--rx', (-y * 6).toFixed(2) + 'deg');
+        el.style.setProperty('--ry', (x * 8).toFixed(2) + 'deg');
+      });
+      el.addEventListener('pointerleave', function () {
+        el.style.setProperty('--rx', '0deg');
+        el.style.setProperty('--ry', '0deg');
+      });
+    });
+  }
+
+  // Ripple on button press.
+  document.addEventListener('pointerdown', function (e) {
+    var b = e.target.closest('.btn, .pill');
+    if (!b || reduce) return;
+    var r = b.getBoundingClientRect(), s = document.createElement('span');
+    s.className = 'ripple';
+    s.style.left = e.clientX - r.left + 'px';
+    s.style.top = e.clientY - r.top + 'px';
+    b.appendChild(s);
+    s.addEventListener('animationend', function () { s.remove(); });
+  });
+
+  // Real QR code that opens a WhatsApp chat with Wasla.
+  if (window.qrcode) {
+    var q = qrcode(0, 'M');
+    q.addData(WA);
+    q.make();
+    var n = q.getModuleCount(), d = '';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
+    var svg = '<svg viewBox="0 0 ' + n + ' ' + n + '" shape-rendering="crispEdges"><path d="' + d + '" fill="#111"/></svg>';
+    document.querySelectorAll('.qr-code').forEach(function (el) { el.innerHTML = svg; });
+  }
 })();
